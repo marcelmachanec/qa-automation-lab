@@ -50,15 +50,19 @@ pip install -r requirements.txt
 rfbrowser init                     # once, for UI tests
 
 # start the app with seeded bugs (Docker, first run takes a few minutes)
+git submodule update --init --recursive
 SPRINT=sprint5-with-bugs WAIT_FOR_UI=true scripts/start_app.sh
 
 # API + security suite
-robot -d output -i smoke --nostatusrc \
+robot -d output -o api.xml -i smoke --nostatusrc \
   --variable API_BASE_URL:http://localhost:8091 --variable REQUIRE_API:true tests
 
 # UI suite
-robot -d output --variable BASE_URL:http://localhost:4200 \
-  --variable API_BASE_URL:http://localhost:8091 tests/ui
+robot -d output -o ui.xml --nostatusrc --variable BASE_URL:http://localhost:4200 \
+  --variable API_BASE_URL:http://localhost:8091 --variable ROUTE_PREFIX:/# tests/ui
+
+# combine both Robot results
+rebot -d output -o output.xml --nostatusrc --log NONE --report NONE output/api.xml output/ui.xml
 
 # scorecard
 python scripts/bug_scorecard.py output/output.xml \

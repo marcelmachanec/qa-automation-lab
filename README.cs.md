@@ -25,6 +25,12 @@ Robot Framework ukázkový projekt pro testování přihlášení přes API.
 pip install -r requirements.txt
 ```
 
+Před prvním spuštěním lokální aplikace inicializujte její submodul:
+
+```bash
+git submodule update --init --recursive
+```
+
 ## Spuštění testů
 
 Všechny Robot testy:
@@ -52,11 +58,16 @@ Helper sada (lokální mock API):
 robot tests/helpers/login_api_helper.robot
 ```
 
-Kolik známých chyb testy odhalí (proti verzi s chybami):
+Kolik známých chyb odhalí API a UI testy dohromady (proti verzi s chybami):
 
 ```bash
-SPRINT=sprint5-with-bugs scripts/start_app.sh
-robot -d output -i smoke --nostatusrc --variable API_BASE_URL:http://localhost:8091 --variable REQUIRE_API:true tests
+rfbrowser init                     # jednorázově pro UI testy
+SPRINT=sprint5-with-bugs WAIT_FOR_UI=true scripts/start_app.sh
+robot -d output -o api.xml -i smoke --nostatusrc \
+  --variable API_BASE_URL:http://localhost:8091 --variable REQUIRE_API:true tests
+robot -d output -o ui.xml --nostatusrc --variable BASE_URL:http://localhost:4200 \
+  --variable API_BASE_URL:http://localhost:8091 --variable ROUTE_PREFIX:/# tests/ui
+rebot -d output -o output.xml --nostatusrc --log NONE --report NONE output/api.xml output/ui.xml
 python scripts/bug_scorecard.py output/output.xml app/practice-software-testing/sprint5-with-bugs/testSessions/listOfBugs.md
 ```
 
